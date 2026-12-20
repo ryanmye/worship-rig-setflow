@@ -23,7 +23,8 @@ status line while it is on.
 
 ## Install
 
-You need **Worship Rig 2.1 or later**, and SetFlow running on a computer on the **same network** as the Rig Mac.
+You need **Worship Rig 2.1 or later**, and SetFlow running on **another computer** on the **same network** as the Rig
+Mac. Rig never connects to its own Mac, so SetFlow can't run on the Rig Mac itself.
 
 1. In Rig, open **Settings › Plugins › Available** and install **SetFlow**.
 2. Read the permission sheet and enable it.

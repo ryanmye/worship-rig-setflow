@@ -362,3 +362,23 @@ test('a late snapshot topic is not taken for what plays: V C V C sends the secon
   assert.deepEqual(w.rig.names('scenes.go').map((a) => a.args[0]), [0, 1, 0, 1]);
   clean(w);
 });
+
+test('Rig refuses the host as this Mac: the status says so, not "not on the local network"', async (t) => {
+  // lane SETFLOWTEST: found with a real SetFlow on the Rig Mac itself
+  const w = await world({ songs: SET(), rigSongs: RIG_SONGS, current: 'r-way' });
+  t.after(() => w.link.stop()); // no more retries: the refusal would keep them going for ever
+  await until(() => w.rig.st.cued === 'r-good', 1000, 'settled');
+  const refuse = (message) => () => {
+    throw Object.assign(new Error(message), { code: 'scope' });
+  };
+  // the broker's own words for SetFlow on the Rig Mac (RigNetGuard: its LAN address or 127.0.0.1)
+  w.host.methods['net.ws.open'] = refuse('the host is this Mac (never a target)');
+  w.sf.drop();
+  await until(() => /this Mac/.test(w.lastStatus().text), 1000, 'this-Mac status');
+  assert.match(w.lastStatus().text, /that address is this Mac; SetFlow has to run on another computer/);
+  assert.doesNotMatch(w.lastStatus().text, /not on the local network/);
+  // any other scope refusal keeps the old words
+  w.host.methods['net.ws.open'] = refuse('the host (public) is not on the local network');
+  await until(() => /not on the local network/.test(w.lastStatus().text), 1000, 'scope status');
+  clean(w);
+});

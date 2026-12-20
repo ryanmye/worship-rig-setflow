@@ -34,6 +34,19 @@ export function grantedPort(grants, proto) {
   return e ? e.port : DEFAULT_PORT;
 }
 
+/**
+ * Why Rig refused the host (a `scope` refusal), in the status line's words. Rig never connects to its own Mac
+ * (permissions.md `net`), so SetFlow on the Rig Mac itself, by its LAN address or 127.0.0.1, is refused as "the host
+ * is this Mac". Found by the real-SetFlow run (lane SETFLOWTEST); the status said "not on the local network".
+ * @param {*} message the broker's message
+ * @returns {string}
+ */
+export function scopeWhy(message) {
+  return typeof message === 'string' && /this Mac/i.test(message)
+    ? 'that address is this Mac; SetFlow has to run on another computer'
+    : 'that address is not on the local network';
+}
+
 /** A host as a URL authority: an IPv6 literal goes in brackets. */
 const authority = (host, port) => `${host.includes(':') ? `[${host}]` : host}:${port}`;
 
@@ -105,8 +118,7 @@ export class SetFlowLink {
       if (gen !== this.gen) return;
       // invalid / no-permission / scope: the host setting can't be reached as asked; still retried (the user may fix
       // the network), but the status says why
-      return this.retry(e && e.code === 'scope' ? 'that address is not on the local network'
-        : (e && e.message) || 'failed');
+      return this.retry(e && e.code === 'scope' ? scopeWhy(e.message) : (e && e.message) || 'failed');
     }
     if (gen !== this.gen || this.stopped) {
       this.o.call('net.ws.close', { sock }).catch(() => {});
