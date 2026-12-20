@@ -2,7 +2,7 @@
   "api": "1.0",
   "id": "com.ryanmye.setflow",
   "name": "SetFlow",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Ryan Ye",
   "description": "Follows SetFlow on your network (song, key, sections, vamp, end, next song); optional pedal control.",
   "kind": "integration",

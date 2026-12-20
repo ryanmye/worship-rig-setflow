@@ -8,7 +8,7 @@ import { run } from './lib/plugin.js';
 
 /** Must equal manifest.json's id and version: Rig stops a plugin whose hello doesn't match (api.md §6). */
 export const PLUGIN_ID = 'com.ryanmye.setflow';
-export const PLUGIN_VERSION = '1.0.0';
+export const PLUGIN_VERSION = '1.0.1';
 
 // Rig's page only (the tests import lib/ directly with the SDK's fake host)
 const wk = globalThis.webkit;

@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { world, song, until, sleep, RIG_SONGS } from './lib/world.mjs';
+import { scopeWhy } from '../plugin/lib/link.js';
 
 const SET = () => [song('sf-way', 'Way Maker', 'F'), song('sf-good', 'Goodness of God', 'Bb')];
 const names = (w) => w.rig.acts.map((a) => a.name);
@@ -363,22 +364,24 @@ test('a late snapshot topic is not taken for what plays: V C V C sends the secon
   clean(w);
 });
 
-test('Rig refuses the host as this Mac: the status says so, not "not on the local network"', async (t) => {
-  // lane SETFLOWTEST: found with a real SetFlow on the Rig Mac itself
+test('Rig refuses the host: the status shows the broker\'s reason, never "use another computer"', async (t) => {
+  // lane SETFLOWTEST, then Rig 2.1 LOOPBACK: SetFlow on the Rig Mac is allowed, so the status repeats Rig's reason
   const w = await world({ songs: SET(), rigSongs: RIG_SONGS, current: 'r-way' });
   t.after(() => w.link.stop()); // no more retries: the refusal would keep them going for ever
   await until(() => w.rig.st.cued === 'r-good', 1000, 'settled');
   const refuse = (message) => () => {
     throw Object.assign(new Error(message), { code: 'scope' });
   };
-  // the broker's own words for SetFlow on the Rig Mac (RigNetGuard: its LAN address or 127.0.0.1)
-  w.host.methods['net.ws.open'] = refuse('the host is this Mac (never a target)');
-  w.sf.drop();
-  await until(() => /this Mac/.test(w.lastStatus().text), 1000, 'this-Mac status');
-  assert.match(w.lastStatus().text, /that address is this Mac; SetFlow has to run on another computer/);
-  assert.doesNotMatch(w.lastStatus().text, /not on the local network/);
-  // any other scope refusal keeps the old words
   w.host.methods['net.ws.open'] = refuse('the host (public) is not on the local network');
-  await until(() => /not on the local network/.test(w.lastStatus().text), 1000, 'scope status');
+  w.sf.drop();
+  await until(() => /\(public\)/.test(w.lastStatus().text), 1000, 'scope status');
+  assert.match(w.lastStatus().text, /^SetFlow lost \(the host \(public\) is not on the local network\)/);
+  w.host.methods['net.ws.open'] = refuse('the host is this Mac (never a target)');
+  await until(() => /this Mac/.test(w.lastStatus().text), 1000, 'this-Mac status');
+  assert.match(w.lastStatus().text, /^SetFlow lost \(the host is this Mac \(never a target\)\)/);
+  assert.doesNotMatch(w.lastStatus().text, /another computer/);
   clean(w);
+  // no message at all: the old words
+  assert.equal(scopeWhy(''), 'that address is not on the local network');
+  assert.equal(scopeWhy(undefined), 'that address is not on the local network');
 });

@@ -23,13 +23,14 @@ status line while it is on.
 
 ## Install
 
-You need **Worship Rig 2.1 or later**, and SetFlow running on **another computer** on the **same network** as the Rig
-Mac. Rig never connects to its own Mac, so SetFlow can't run on the Rig Mac itself.
+You need **Worship Rig 2.1 or later**, and SetFlow running on the Rig Mac itself or on a computer on the **same
+network**.
 
 1. In Rig, open **Settings › Plugins › Available** and install **SetFlow**.
 2. Read the permission sheet and enable it.
-3. In the plugin's settings, enter the address of the computer running SetFlow (for example `192.168.1.20`). Rig
-   connects to it on SetFlow's port, 5280, on your local network only.
+3. In the plugin's settings, enter the address of the computer running SetFlow (for example `192.168.1.20`), or
+   `127.0.0.1` when SetFlow runs on the Rig Mac. Rig connects to it on SetFlow's port, 5280, on your local network
+   only.
 
 It asks to see the current song, snapshot, set list and your library's song list; to pick and cue songs, change
 snapshot, transpose, swell and fade out; to connect to the SetFlow address you enter; to add eight SetFlow controls
