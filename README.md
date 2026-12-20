@@ -50,7 +50,12 @@ scripts/release.sh the release command
 
 ```sh
 npm test            # Node 22 or later; no install step, there are no dependencies
+SETFLOW_URL=http://127.0.0.1:5280 node --test test/real-setflow.test.mjs   # against a real SetFlow you run
 ```
+
+`test/real-setflow.test.mjs` runs the same plugin over real sockets against a running SetFlow host (it is skipped
+without `SETFLOW_URL`). It adds two test songs and a setlist to that host's library and replaces its live
+performance, so use a scratch SetFlow (`SETFLOW_DATA=<empty folder>`).
 
 Comments that cite decisions (D39), lanes (PL7, PL8), reviews or `native/docs/...` refer to the Worship Rig
 repository. Tests that need Rig's own code, such as the permission sheet's wording, the actions Rig grants to
