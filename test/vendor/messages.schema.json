@@ -247,7 +247,12 @@
                   "net.ws.open",
                   "net.ws.send",
                   "net.ws.close",
-                  "net.http"
+                  "net.http",
+                  "play.start",
+                  "play.notes",
+                  "play.stop",
+                  "setlist.set",
+                  "setlist.undo"
                 ]
               }
             }
@@ -570,7 +575,12 @@
             "net.ws.send",
             "net.ws.close",
             "net.http",
-            "action.invoke"
+            "play.start",
+            "play.notes",
+            "play.stop",
+            "action.invoke",
+            "setlist.set",
+            "setlist.undo"
           ]
         },
         "args": {
@@ -1152,6 +1162,69 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "play.notes"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          },
+          "then": {
+            "required": [
+              "args"
+            ],
+            "properties": {
+              "args": {
+                "$ref": "#/$defs/args.play.notes"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "setlist.set"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          },
+          "then": {
+            "required": [
+              "args"
+            ],
+            "properties": {
+              "args": {
+                "$ref": "#/$defs/args.setlist.set"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "setlist.undo"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          },
+          "then": {
+            "properties": {
+              "args": {
+                "$ref": "#/$defs/args.setlist.undo"
+              }
+            }
+          }
         }
       ]
     },
@@ -1239,7 +1312,10 @@
                 "panel.input",
                 "panel.shown",
                 "net.ws.message",
-                "net.ws.closed"
+                "net.ws.closed",
+                "play.stopped",
+                "play.released",
+                "play.player"
               ]
             },
             {
@@ -1247,7 +1323,7 @@
               "pattern": "^state\\.(song|setlist|snapshot|transport|lock|library\\.index|library\\.charts)$"
             }
           ],
-          "$comment": "1.0's set, and 1.1's panel.* events: a reader must ignore an event name it doesn't know."
+          "$comment": "1.0's set, and 1.1's play.* and panel.* events: a reader must ignore an event name it doesn't know."
         }
       },
       "allOf": [
@@ -1379,6 +1455,72 @@
             "properties": {
               "data": {
                 "$ref": "#/$defs/data.net.ws.closed"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "play.stopped"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          },
+          "then": {
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data.play.stopped"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "play.released"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          },
+          "then": {
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data.play.stopped"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "play.player"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          },
+          "then": {
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data.play.player"
               }
             }
           }
@@ -2588,6 +2730,165 @@
         "values": {
           "type": "object",
           "maxProperties": 32
+        }
+      }
+    },
+    "args.play.notes": {
+      "type": "object",
+      "required": [
+        "events"
+      ],
+      "properties": {
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/playEvent"
+          }
+        }
+      }
+    },
+    "playEvent": {
+      "description": "API 1.1: one note. at = session seconds (0 = when play.start was answered), note = a physical note (Easy Transpose applies), vel = velocity, dur = seconds, place = one place of the song (optional). Rig's other caps (density, notes at once, how far ahead) are in api.md §9.5.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "note",
+        "vel",
+        "dur"
+      ],
+      "properties": {
+        "at": {
+          "type": "number",
+          "minimum": 0
+        },
+        "note": {
+          "type": "integer",
+          "minimum": 21,
+          "maximum": 108
+        },
+        "vel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 96
+        },
+        "dur": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 60
+        },
+        "place": {
+          "description": "Optional: one of the current song's places (0-based, the song topic's places[].place); the note sounds there only. Absent: every place whose key range covers the note.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        }
+      }
+    },
+    "data.play.stopped": {
+      "type": "object",
+      "required": [
+        "reason"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "$comment": "player, panic, audio, page (play.stopped); song (play.released). A reader treats an unknown reason the same way."
+        }
+      }
+    },
+    "data.play.player": {
+      "type": "object",
+      "required": [
+        "playing"
+      ],
+      "properties": {
+        "playing": {
+          "type": "boolean"
+        }
+      }
+    },
+    "args.setlist.set": {
+      "type": "object",
+      "required": [
+        "name",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Rig cleans it and cuts it to 60 characters; a setlist this plugin made with this name is replaced."
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/setlistItem"
+          }
+        },
+        "hands": {
+          "enum": [
+            "follow",
+            "keep"
+          ],
+          "description": "follow (default): the hands move with the key (Perform's key grid); keep: Easy Transpose takes the difference (Perform's transpose)."
+        }
+      }
+    },
+    "setlistItem": {
+      "type": "object",
+      "required": [
+        "song"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "song": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "A library song id (library.index)."
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[A-G][#b]?m?$",
+          "description": "The key the band hears, e.g. G, Bb, F#m."
+        }
+      }
+    },
+    "args.setlist.undo": {
+      "type": "object",
+      "maxProperties": 0
+    },
+    "value.setlist.set": {
+      "type": "object",
+      "required": [
+        "id",
+        "created",
+        "songs",
+        "keys"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "created": {
+          "type": "boolean"
+        },
+        "songs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "keys": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
         }
       }
     }

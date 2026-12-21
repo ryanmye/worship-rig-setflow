@@ -13,7 +13,8 @@
 - The tab sends only what changed: changes are gathered for 100 ms, kept under Rig's limits, and held while the tab
   is hidden.
 - Manifest: `api` 1.1, `minRig` 2.2.0, a `panel` block (title "SetFlow") and the `panel` permission.
-- The bundled SDK is the API 1.1 SDK, with the panel and `setSettings` helpers.
+- The bundled SDK is the complete API 1.1 SDK (`panel` and `setSettings`, which this plugin uses, and `play` and
+  `setlist`).
 
 ## 1.0.1 (Worship Rig 2.1)
 
