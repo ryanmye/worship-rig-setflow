@@ -7,6 +7,7 @@
 // Without SETFLOW_URL the tests are skipped. The server's library gains the two songs below (imported once, found by
 // title after that) and a setlist per run; a run replaces whatever performance is live on it.
 import { FakeHost } from './fake-host.mjs';
+import { fakePanel } from './fake-panel.mjs';
 import { fakeRig } from './fake-rig.mjs';
 import { MANIFEST, defaults, until } from './world.mjs';
 import { createPlugin } from '../../plugin/rig-plugin.js';
@@ -170,15 +171,18 @@ function realBroker() {
 export async function realWorld({ rigSongs, current, settings = {}, loadMs = 15 }) {
   const rig = fakeRig({ songs: rigSongs, current, loadMs, granted: MANIFEST.permissions.actions });
   const net = realBroker();
-  const host = new FakeHost({ methods: { ...rig.methods, ...net.methods }, bucket: true,
+  const panel = fakePanel();
+  const host = new FakeHost({ methods: { ...rig.methods, ...net.methods, ...panel.methods }, bucket: true,
+    checkCall: panel.checkCall,
     autoWelcome: { rig: '2.1.0', grants: { ...MANIFEST.permissions },
       settings: { host: new URL(SETFLOW_URL).hostname, ...defaults(), ...settings }, limits: {} } });
   rig.attach(host);
   net.attach(host);
-  const plugin = createPlugin({ id: MANIFEST.id, version: MANIFEST.version, channel: host.channel });
+  const plugin = createPlugin({ id: MANIFEST.id, version: MANIFEST.version, api: MANIFEST.api, channel: host.channel });
+  panel.attach(host, plugin);
   const parts = await run(plugin, { backoff: [50, 100, 200] });
   const lastStatus = () => host.sent.filter((m) => m.t === 'status').pop();
-  return { rig, net, host, plugin, ...parts, lastStatus,
+  return { rig, net, host, plugin, ...parts, rigPanel: panel, lastStatus,
     settings(more) {
       host.send({ t: 'event', name: 'settings.changed', data: { ...plugin.settings, ...more } });
     },

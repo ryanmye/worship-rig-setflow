@@ -1,6 +1,7 @@
-// The SetFlow plugin's pure parts (keys, titles, the protocol reader) and its package: the manifest against the 1.0
-// schema (test/vendor/, the SDK's copy), the SDK copy, the files Rig would install. The checks against Rig's own lists
-// (the actions it grants integrations, its topics) and its LICENSES.md stay in the Worship Rig repository.
+// The SetFlow plugin's pure parts (keys, titles, the protocol reader) and its package: the manifest against the 1.1
+// schema (test/vendor/, the SDK's copy) and PANEL.md's manifest rules, the SDK copy, the files Rig would install. The
+// checks against Rig's own lists (the actions it grants integrations, its topics) and its LICENSES.md stay in the
+// Worship Rig repository.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,7 +12,8 @@ import { parseKey, keyDelta, normTitle, looseTitle, sectionKey } from '../plugin
 import { readStatus, readSections, readInputs, parseMessage } from '../plugin/lib/setflow.js';
 import { grantedPort } from '../plugin/lib/link.js';
 import { TOPICS, KEEP_PLAYING_ON_DISCONNECT } from '../plugin/lib/plugin.js';
-import { PLUGIN_ID, PLUGIN_VERSION } from '../plugin/main.js';
+import { PLUGIN_ID, PLUGIN_VERSION, PLUGIN_API } from '../plugin/main.js';
+import { PANEL_TITLE } from '../plugin/lib/panel.js';
 import { compile } from './vendor/schema-lite.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -97,17 +99,26 @@ test('the port comes from the manifest\'s net grant', () => {
   assert.equal(grantedPort({}, 'http'), 5280);
 });
 
-test('manifest: valid against the 1.0 schema, and matches the code', () => {
+test('manifest: valid against the 1.1 schema, and matches the code', () => {
   const schema = JSON.parse(fs.readFileSync(path.join(root, 'test/vendor/manifest.schema.json'), 'utf8'));
   const r = compile(schema)(manifest);
+  const { panel } = manifest;
+  const panelPermission = manifest.permissions.panel;
   assert.ok(r.valid, JSON.stringify(r.errors));
   assert.equal(manifest.id, PLUGIN_ID);
   assert.equal(manifest.version, PLUGIN_VERSION);
+  assert.equal(manifest.version, '1.1.0');
+  assert.equal(manifest.api, PLUGIN_API);
   assert.equal(manifest.integration.keepPlayingOnDisconnect, KEEP_PLAYING_ON_DISCONNECT);
   assert.deepEqual([...TOPICS].sort(), [...manifest.permissions.read].sort());
   // the schema holds the topic and action names; whether Rig grants each to an integration is tested in Rig's repo
   assert.equal(manifest.id, 'com.ryanmye.setflow');
-  assert.equal(manifest.minRig, '2.1.0');
+  // PANEL.md: a panel needs api 1.1, Rig 2.2.0, the literal `true` permission, and a block with a title of 1–12
+  assert.equal(manifest.api, '1.1');
+  assert.equal(manifest.minRig, '2.2.0');
+  assert.equal(panelPermission, true);
+  assert.deepEqual(panel, { title: PANEL_TITLE });
+  assert.ok(PANEL_TITLE.length >= 1 && PANEL_TITLE.length <= 12);
   assert.ok(!manifest.permissions.actions.includes('panic'), 'the end is a fade, never PANIC (D39)');
   assert.equal(manifest.license, 'PolyForm-Noncommercial-1.0.0');
   // every action the code sends is in the manifest
@@ -128,14 +139,16 @@ test('package: only shippable files; the SDK is an exact copy; licences', () => 
   };
   walk(dir);
   assert.deepEqual(files.sort(), ['LICENSE', 'lib/conductor.js', 'lib/follower.js', 'lib/link.js', 'lib/music.js',
-    'lib/plugin.js', 'lib/setflow.js', 'main.js', 'manifest.json', 'rig-plugin.js']);
+    'lib/panel.js', 'lib/plugin.js', 'lib/setflow.js', 'main.js', 'manifest.json', 'rig-plugin.js']);
   // api.md §3 path rule (no dot files, segments of letters, digits, _ - . space)
   for (const f of files) assert.match(f, /^([A-Za-z0-9_][A-Za-z0-9_ .-]*\/)*[A-Za-z0-9_][A-Za-z0-9_ .-]*$/);
   const sdk = fs.readFileSync(path.join(dir, 'rig-plugin.js'));
   assert.match(sdk.toString('utf8', 0, 80), /^\/\/ SPDX-License-Identifier: MIT\n\/\/ Copyright \(c\) 2026 Ryan Ye/);
-  // the copy of worship-rig-plugins 5f49d30 sdk/js/rig-plugin.js, byte for byte (a re-copy changes this on purpose)
+  // the copy of the plugin SDK's sdk/js/rig-plugin.js at a008b78 (API 1.1 panel and setSettings; branch
+  // api-1.1-panel), byte for byte (a re-copy changes this on purpose)
   assert.equal(crypto.createHash('sha256').update(sdk).digest('hex'),
-    'b090248effe76e634b078f2bc100dc7147f986b6ddcd356394c059f3f276edae');
+    'cf18c2dad4840a5d41aca1874ba8be6bd0e7127f340a507675ebd0daae64f047');
+  assert.match(sdk.toString('utf8'), /setSettings\(values\)/);
   const beside = path.resolve(root, '../worship-rig-plugin-sdk/sdk/js/rig-plugin.js');
   if (fs.existsSync(beside)) assert.ok(fs.readFileSync(beside).equals(sdk), 'equal to the plugins repo\'s SDK');
   for (const f of files.filter((x) => x.endsWith('.js') && x !== 'rig-plugin.js')) {

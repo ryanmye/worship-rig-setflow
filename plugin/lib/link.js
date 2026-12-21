@@ -59,7 +59,8 @@ export class SetFlowLink {
    * @param {object} o.grants
    * @param {string} o.clientId
    * @param {(msg: object) => void} o.onMessage a parsed SetFlow message
-   * @param {(state: 'connecting'|'open'|'retrying'|'bad-config', detail: string) => void} o.onState
+   * @param {(state: 'connecting'|'open'|'retrying'|'bad-config', detail: string, why?: string) => void} o.onState
+   *   detail: the status line's words; why: a retry's reason alone (the panel's "Not reachable" line)
    * @param {(level: string, text: string) => void} o.log
    * @param {number[]} [o.backoff]
    * @param {(fn: Function, ms: number) => *} [o.setTimer]
@@ -165,7 +166,7 @@ export class SetFlowLink {
     const ms = this.backoff[Math.min(this.attempt, this.backoff.length - 1)];
     this.attempt++;
     this.state = 'retrying';
-    this.o.onState('retrying', `SetFlow lost (${why}); still playing. Retrying in ${Math.round(ms / 1000)} s`);
+    this.o.onState('retrying', `SetFlow lost (${why}); still playing. Retrying in ${Math.round(ms / 1000)} s`, why);
     this.clearTimer(this.retryTimer);
     const gen = this.gen;
     this.retryTimer = this.setTimer(() => {

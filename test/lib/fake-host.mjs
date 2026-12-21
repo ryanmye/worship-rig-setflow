@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Ryan Ye
 //
-// Copied from the plugin SDK's test/lib/fake-host.mjs (worship-rig-plugin-sdk, MIT). Only its import paths
-// changed: schema-lite and the messages schema are test/vendor/'s copies of the SDK's files, and the SDK is the
-// plugin's own copy.
+// Copied from the plugin SDK's test/lib/fake-host.mjs (worship-rig-plugin-sdk, MIT). Its import paths changed:
+// schema-lite and the messages schema are test/vendor/'s copies of the SDK's files, and the SDK is the plugin's own
+// copy. And one option was added (SetFlow 1.1): `checkCall(m)` checks calls beyond the schema (panel.set,
+// panel.update and settings.set against PANEL.md's rules and Rig's string caps: test/lib/fake-panel.mjs).
 //
 // A fake Rig host for tests: a channel the SDK can use, which checks every message the plugin sends against
 // spec/messages.schema.json (the plugin → host entry point) and the 64 KiB limit, optionally enforces Rig's
@@ -19,7 +20,8 @@ const validateMessage = compile(schema, { entry: '#/$defs/fromPlugin' });
 
 export class FakeHost {
   /** @param {{methods?: object, autoWelcome?: object|false, bucket?: boolean}} [o] */
-  constructor({ methods = {}, autoWelcome = false, bucket = false } = {}) {
+  constructor({ methods = {}, autoWelcome = false, bucket = false, checkCall = null } = {}) {
+    this.checkCall = checkCall; // (m) => more errors for a call it checks (beside the schema's), or null
     this.sent = [];        // messages from the plugin, parsed
     this.invalid = [];     // schema failures
     this.methods = methods;
@@ -42,9 +44,10 @@ export class FakeHost {
     if (typeof text !== 'string') throw new Error('the SDK must send JSON text');
     const m = JSON.parse(text);
     const r = validateMessage(m);
+    const own = (this.checkCall && m.t === 'call' && this.checkCall(m)) || [];
     const bytes = Buffer.byteLength(text, 'utf8');
     const chunk = m.t === 'call' && m.method === 'out.write';
-    if (!r.valid) this.invalid.push({ m, errors: formatErrors(r.errors) });
+    if (!r.valid || own.length) this.invalid.push({ m, errors: [...(r.valid ? [] : formatErrors(r.errors)), ...own] });
     if (bytes > 65536 && !chunk) this.invalid.push({ m: m.t, errors: [`${bytes} bytes`] });
     if (this.bucket && !this.bucket.take()) this.overRate.push(m);
     this.sent.push(m);

@@ -51,6 +51,12 @@ test('follower: song, key, cue; V C V C B C → snapshots; key change; vamp; end
   // key change mid-song: F → G is +2
   await MD.key('G');
   await until(() => w.rig.heardKey('r-way') === 'G', 2000, 'transpose to G');
+  // the SetFlow tab (1.1) shows the real host's song, key and next song
+  w.rigPanel.shown(true);
+  await until(() => w.rigPanel.get('key')?.text === 'Key: G in SetFlow · Rig plays G', 2000, 'the panel\'s key line');
+  assert.equal(w.rigPanel.get('song').text, 'Way Maker');
+  assert.match(w.rigPanel.get('conn').text, /^Connected to /);
+  assert.equal(w.rigPanel.get('next-song').text, 'Next: Goodness of God (Bb)');
   assert.deepEqual(w.rig.names('transposeBy').map((a) => a.args), [[1], [2]]);
   // REPEAT (the chorus again), JUMP to the bridge, PREVIOUS
   await MD.command('REPEAT');
